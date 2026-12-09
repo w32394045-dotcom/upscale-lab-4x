@@ -35,9 +35,13 @@ on:
         required: false
         default: "90"
       publish_release:
-        description: "publish both PDFs as release assets"
+        description: "publish raw PNG pages + both PDFs as release assets"
         type: boolean
         default: true
+      release_tag:
+        description: "release tag to publish into (empty = run-<run_id>)"
+        required: false
+        default: ""
 
 permissions:
   contents: write
@@ -188,6 +192,13 @@ jobs:
           ls pages | wc -l
           du -sh pages
 
+      - name: Pack the raw upscaled pages (PNG)
+        run: |
+          set -euo pipefail
+          zip -0 -q -r pages-4x-png.zip pages
+          ls -lh pages-4x-png.zip
+          unzip -l pages-4x-png.zip | tail -n 3
+
       - name: Build the lossless (Flate) PDF
         if: ${{ inputs.make_pdf }}
         run: |
@@ -205,39 +216,55 @@ jobs:
             --jpeg-quality "${{ inputs.jpeg_quality }}"
           ls -l book-4x-*.pdf
 
+      - name: Name the artifacts after the release tag
+        id: names
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          if [ -z "$tag" ]; then tag="run-${{ github.run_id }}"; fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+          mv pages-4x-png.zip "${tag}-pages-4x-png.zip"
+          if [ -f book-4x-flate.pdf ]; then mv book-4x-flate.pdf "${tag}-a4-flate.pdf"; fi
+          for f in book-4x-jpeg*.pdf; do
+            if [ -f "$f" ]; then mv "$f" "${tag}-a4-${f#book-4x-}"; fi
+          done
+          ls -lh || true
+
       - uses: actions/upload-artifact@v4
         with:
           name: pages-raw-png
           path: pages
-          retention-days: 7
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: pdf-flate
-          path: book-4x-flate.pdf
+          path: '*-a4-flate.pdf'
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 14
       - uses: actions/upload-artifact@v4
         with:
           name: pdf-lossy-jpeg
-          path: book-4x-jpeg*.pdf
+          path: '*-a4-jpeg*.pdf'
           if-no-files-found: warn
-          retention-days: 7
+          retention-days: 14
 
-      - name: Publish both PDFs as release assets
-        if: ${{ inputs.make_pdf && inputs.publish_release }}
+      - name: Publish raw PNG + both PDFs to a release
+        if: ${{ inputs.publish_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           set -euo pipefail
-          tag="run-${{ github.run_id }}"
+          tag="${{ steps.names.outputs.tag }}"
           gh release create "$tag" \
-            --title "4x upscale run ${{ github.run_id }}" \
-            --notes "pages: ${{ needs.plan.outputs.pages }}, tile: ${{ inputs.tile }}, runner: ${{ inputs.runner }}" \
+            --title "$tag (4x upscale)" \
+            --notes "pages: ${{ needs.plan.outputs.pages }} | tile: ${{ inputs.tile }} | overlap: ${{ inputs.overlap }} | runner: ${{ inputs.runner }} | lossy: jpeg${{ inputs.jpeg_quality }}" \
             --prerelease || true
-          for f in book-4x-flate.pdf book-4x-jpeg*.pdf; do
-            [ -f "$f" ] && gh release upload "$tag" "$f" --clobber
-          done
-          gh release view "$tag" --json assets -q '.assets[] | "\(.name) \(.size)"'
+          files=()
+          for f in *.zip *.pdf; do if [ -f "$f" ]; then files+=("$f"); fi; done
+          printf "uploading: %s\n" "${files[@]}"
+          gh release upload "$tag" --clobber "${files[@]}"
+          gh release view "$tag" --json tagName,assets \
+            -q '.tagName, (.assets[] | "\(.name)\t\(.size)")'
 
       - name: Summary
         run: |
