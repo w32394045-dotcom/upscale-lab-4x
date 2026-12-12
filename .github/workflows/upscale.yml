@@ -65,8 +65,18 @@ jobs:
           else
             python3 tools/make_samples.py input
           fi
-          find input -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) \
-            -printf '%P\n' | sort > list.txt
+          if [ -f input/order.txt ]; then
+            echo 'using order.txt from the input zip'
+            sed 's#\r##; s#^\./##' input/order.txt | grep -v '^[[:space:]]*$' > list.txt
+          else
+            find input -type f \( -iname '*.png' -o -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.webp' \) \
+              -printf '%P\n' | sort > list.txt
+          fi
+          missing=0
+          while IFS= read -r name; do
+            if [ ! -f "input/$name" ]; then echo "MISSING: $name"; missing=1; fi
+          done < list.txt
+          test "$missing" = 0
           head -n 5 list.txt
           wc -l list.txt
 
