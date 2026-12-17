@@ -34,8 +34,12 @@ on:
         description: "quality of the extra lossy PDF (1-100)"
         required: false
         default: "90"
+      jpeg_qualities:
+        description: "comma-separated JPEG qualities (e.g. 90,92,95,98); empty = jpeg_quality only"
+        required: false
+        default: ""
       publish_release:
-        description: "publish raw PNG pages + both PDFs as release assets"
+        description: "publish raw PNG pages + all PDFs as release assets"
         type: boolean
         default: true
       release_tag:
@@ -217,13 +221,23 @@ jobs:
             --out book-4x-flate.pdf --paper A4
           ls -l book-4x-flate.pdf
 
-      - name: Build the lossy (JPEG) PDF
+      - name: Build the lossy (JPEG) PDFs
         if: ${{ inputs.make_pdf }}
         run: |
           set -euo pipefail
-          python3 tools/make_pdf.py --dir out --list list.txt \
-            --out "book-4x-jpeg${{ inputs.jpeg_quality }}.pdf" --paper A4 \
-            --jpeg-quality "${{ inputs.jpeg_quality }}"
+          qualities="${{ inputs.jpeg_qualities }}"
+          if [ -z "$qualities" ]; then qualities="${{ inputs.jpeg_quality }}"; fi
+          qualities="${qualities//,/ }"
+          echo "JPEG qualities: $qualities"
+          for q in $qualities; do
+            if ! echo "$q" | grep -Eq '^[0-9]+$' || [ "$q" -lt 1 ] || [ "$q" -gt 100 ]; then
+              echo "invalid JPEG quality: $q" >&2
+              exit 1
+            fi
+            python3 tools/make_pdf.py --dir out --list list.txt \
+              --out "book-4x-jpeg${q}.pdf" --paper A4 --jpeg-quality "$q"
+            ls -l "book-4x-jpeg${q}.pdf"
+          done
           ls -l book-4x-*.pdf
 
       - name: Name the artifacts after the release tag
@@ -258,7 +272,7 @@ jobs:
           if-no-files-found: warn
           retention-days: 14
 
-      - name: Publish raw PNG + both PDFs to a release
+      - name: Publish raw PNG + PDFs to a release
         if: ${{ inputs.publish_release }}
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -267,7 +281,7 @@ jobs:
           tag="${{ steps.names.outputs.tag }}"
           gh release create "$tag" \
             --title "$tag (4x upscale)" \
-            --notes "pages: ${{ needs.plan.outputs.pages }} | tile: ${{ inputs.tile }} | overlap: ${{ inputs.overlap }} | runner: ${{ inputs.runner }} | lossy: jpeg${{ inputs.jpeg_quality }}" \
+            --notes "pages: ${{ needs.plan.outputs.pages }} | tile: ${{ inputs.tile }} | overlap: ${{ inputs.overlap }} | runner: ${{ inputs.runner }} | lossy: ${{ inputs.jpeg_qualities || inputs.jpeg_quality }}" \
             --prerelease || true
           files=()
           for f in *.zip *.pdf; do if [ -f "$f" ]; then files+=("$f"); fi; done
