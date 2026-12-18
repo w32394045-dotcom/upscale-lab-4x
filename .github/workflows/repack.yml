@@ -1,0 +1,101 @@
+name: repack4x
+
+# Rebuild JPEG PDFs from an already-published 4x PNG pages zip and add them
+# to the same release.  No upscaling is repeated.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "release tag holding the upscaled assets (e.g. v06-4x)"
+        required: true
+      qualities:
+        description: "comma-separated JPEG qualities to add"
+        required: false
+        default: "40,50,70,85"
+      pages_url:
+        description: "pages zip URL (empty = <release>/<tag>-pages-4x-png.zip)"
+        required: false
+        default: ""
+      order_url:
+        description: "input zip URL containing order.txt (optional)"
+        required: false
+        default: ""
+      runner:
+        description: "runner label"
+        required: false
+        default: "ubuntu-latest"
+
+permissions:
+  contents: write
+
+jobs:
+  repack:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install python deps
+        run: python3 -m pip install --quiet img2pdf pillow
+
+      - name: Fetch upscaled pages and page order
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          pages_url="${{ inputs.pages_url }}"
+          if [ -z "$pages_url" ]; then
+            pages_url="https://github.com/${{ github.repository }}/releases/download/${tag}/${tag}-pages-4x-png.zip"
+          fi
+          echo "pages_url=$pages_url"
+          curl -fL --retry 3 -o pages.zip "$pages_url"
+          unzip -q -o pages.zip
+          ls -d pages >/dev/null
+          if [ -n "${{ inputs.order_url }}" ]; then
+            curl -fL --retry 3 -o order-input.zip "${{ inputs.order_url }}"
+            unzip -p order-input.zip order.txt > order.txt
+          elif [ -f order.txt ]; then
+            echo "using order.txt from pages zip"
+          elif [ -f pages/order.txt ]; then
+            echo "using pages/order.txt"
+            cp pages/order.txt order.txt
+          else
+            echo "order.txt not found" >&2
+            exit 1
+          fi
+          sed -i 's/\r$//' order.txt
+          wc -l order.txt
+          head -n 3 order.txt
+
+      - name: Build the requested JPEG PDFs
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          qualities="${{ inputs.qualities }}"
+          qualities="${qualities//,/ }"
+          echo "JPEG qualities: $qualities"
+          for q in $qualities; do
+            if ! echo "$q" | grep -Eq '^[0-9]+$' || [ "$q" -lt 1 ] || [ "$q" -gt 100 ]; then
+              echo "invalid JPEG quality: $q" >&2
+              exit 1
+            fi
+            python3 tools/make_pdf.py --dir pages --list order.txt \
+              --out "${tag}-a4-jpeg${q}.pdf" --paper A4 --jpeg-quality "$q"
+            ls -lh "${tag}-a4-jpeg${q}.pdf"
+          done
+          ls -lh *.pdf
+
+      - name: Upload the new PDFs to the same release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          files=()
+          for f in "${tag}"-a4-jpeg*.pdf; do
+            if [ -f "$f" ]; then files+=("$f"); fi
+          done
+          printf "uploading: %s\n" "${files[@]}"
+          gh release upload "$tag" --clobber "${files[@]}"
+          gh release view "$tag" --json tagName,assets \
+            -q '.tagName, (.assets[] | "\(.name)\t\(.size)")'

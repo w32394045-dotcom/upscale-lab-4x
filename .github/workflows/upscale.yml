@@ -35,9 +35,9 @@ on:
         required: false
         default: "90"
       jpeg_qualities:
-        description: "comma-separated JPEG qualities (e.g. 90,92,95,98); empty = jpeg_quality only"
+        description: "comma-separated JPEG qualities; empty = jpeg_quality only"
         required: false
-        default: ""
+        default: "40,50,70,85,90,92,95,98"
       publish_release:
         description: "publish raw PNG pages + all PDFs as release assets"
         type: boolean
@@ -210,6 +210,8 @@ jobs:
         run: |
           set -euo pipefail
           zip -0 -q -r pages-4x-png.zip pages
+          cp list.txt order.txt
+          zip -0 -q pages-4x-png.zip order.txt
           ls -lh pages-4x-png.zip
           unzip -l pages-4x-png.zip | tail -n 3
 
