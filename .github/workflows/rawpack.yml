@@ -13,6 +13,10 @@ on:
         description: "pages zip URL (empty = <release>/<tag>-pages-4x-png.zip)"
         required: false
         default: ""
+      order_url:
+        description: "input zip URL containing order.txt (optional)"
+        required: false
+        default: ""
       runner:
         description: "runner label"
         required: false
@@ -44,15 +48,27 @@ jobs:
           unzip -q -o pages.zip
           ls -d pages >/dev/null
           ls pages | wc -l
+          if [ -n "${{ inputs.order_url }}" ]; then
+            curl -fL --retry 3 -o order-input.zip "${{ inputs.order_url }}"
+            unzip -p order-input.zip order.txt > order.txt
+          elif [ -f order.txt ]; then
+            echo "using order.txt from pages zip"
+          elif [ -f pages/order.txt ]; then
+            cp pages/order.txt order.txt
+          else
+            find pages -maxdepth 1 -type f -name '*.png' -printf '%f\n' | sort > order.txt
+          fi
+          sed -i 's/\r$//' order.txt
+          wc -l order.txt
 
       - name: Re-save PNGs without compression and pack them
         run: |
           set -euo pipefail
           tag="${{ inputs.release_tag }}"
           python3 tools/make_raw_png.py --src pages --dst pages-raw
-          zip -0 -q -r "${tag}-pages-4x-raw.zip" pages-raw
-          ls -lh "${tag}-pages-4x-raw.zip"
-          unzip -l "${tag}-pages-4x-raw.zip" | tail -n 3
+          python3 tools/make_raw_zips.py --dir pages-raw --order order.txt \
+            --out-dir . --prefix "${tag}-pages-4x-raw" --max-bytes 1800000000
+          ls -lh "${tag}"-pages-4x-raw-part*.zip
 
       - name: Upload the raw zip to the same release
         env:
@@ -60,6 +76,11 @@ jobs:
         run: |
           set -euo pipefail
           tag="${{ inputs.release_tag }}"
-          gh release upload "$tag" --clobber "${tag}-pages-4x-raw.zip"
+          files=()
+          for f in "${tag}"-pages-4x-raw-part*.zip; do
+            if [ -f "$f" ]; then files+=("$f"); fi
+          done
+          printf "uploading: %s\n" "${files[@]}"
+          gh release upload "$tag" --clobber "${files[@]}"
           gh release view "$tag" --json tagName,assets \
             -q '.tagName, (.assets[] | "\(.name)\t\(.size)")'

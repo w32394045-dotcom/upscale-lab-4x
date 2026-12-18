@@ -224,9 +224,9 @@ jobs:
         run: |
           set -euo pipefail
           python3 tools/make_raw_png.py --src pages --dst pages-raw
-          zip -0 -q -r pages-4x-raw.zip pages-raw
-          ls -lh pages-4x-raw.zip
-          unzip -l pages-4x-raw.zip | tail -n 3
+          python3 tools/make_raw_zips.py --dir pages-raw --order order.txt \
+            --out-dir . --prefix raw-pages --max-bytes 1800000000
+          ls -lh raw-pages-part*.zip
 
       - name: Build the lossless (Flate) PDF
         if: ${{ inputs.make_pdf }}
@@ -263,7 +263,9 @@ jobs:
           if [ -z "$tag" ]; then tag="run-${{ github.run_id }}"; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           mv pages-4x-png.zip "${tag}-pages-4x-png.zip"
-          if [ -f pages-4x-raw.zip ]; then mv pages-4x-raw.zip "${tag}-pages-4x-raw.zip"; fi
+          for f in raw-pages-part*.zip; do
+            if [ -f "$f" ]; then mv "$f" "${tag}-pages-4x-raw-${f#raw-pages-}"; fi
+          done
           if [ -f book-4x-flate.pdf ]; then mv book-4x-flate.pdf "${tag}-a4-flate.pdf"; fi
           for f in book-4x-jpeg*.pdf; do
             if [ -f "$f" ]; then mv "$f" "${tag}-a4-${f#book-4x-}"; fi
