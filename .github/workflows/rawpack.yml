@@ -1,0 +1,65 @@
+name: rawpack4x
+
+# Add an uncompressed-PNG ("raw") pages zip to an existing release by
+# re-saving the already-published upscaled PNG pages at zlib level 0.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "release tag holding the 4x pages (e.g. v06-4x)"
+        required: true
+      pages_url:
+        description: "pages zip URL (empty = <release>/<tag>-pages-4x-png.zip)"
+        required: false
+        default: ""
+      runner:
+        description: "runner label"
+        required: false
+        default: "ubuntu-latest"
+
+permissions:
+  contents: write
+
+jobs:
+  rawpack:
+    runs-on: ${{ inputs.runner }}
+    timeout-minutes: 180
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install python deps
+        run: python3 -m pip install --quiet pillow
+
+      - name: Fetch upscaled PNG pages
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          pages_url="${{ inputs.pages_url }}"
+          if [ -z "$pages_url" ]; then
+            pages_url="https://github.com/${{ github.repository }}/releases/download/${tag}/${tag}-pages-4x-png.zip"
+          fi
+          echo "pages_url=$pages_url"
+          curl -fL --retry 3 -o pages.zip "$pages_url"
+          unzip -q -o pages.zip
+          ls -d pages >/dev/null
+          ls pages | wc -l
+
+      - name: Re-save PNGs without compression and pack them
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          python3 tools/make_raw_png.py --src pages --dst pages-raw
+          zip -0 -q -r "${tag}-pages-4x-raw.zip" pages-raw
+          ls -lh "${tag}-pages-4x-raw.zip"
+          unzip -l "${tag}-pages-4x-raw.zip" | tail -n 3
+
+      - name: Upload the raw zip to the same release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${{ inputs.release_tag }}"
+          gh release upload "$tag" --clobber "${tag}-pages-4x-raw.zip"
+          gh release view "$tag" --json tagName,assets \
+            -q '.tagName, (.assets[] | "\(.name)\t\(.size)")'

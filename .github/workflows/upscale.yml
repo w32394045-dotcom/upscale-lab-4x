@@ -42,6 +42,10 @@ on:
         description: "publish raw PNG pages + all PDFs as release assets"
         type: boolean
         default: true
+      make_raw:
+        description: "also publish uncompressed-PNG raw pages zip"
+        type: boolean
+        default: true
       release_tag:
         description: "release tag to publish into (empty = run-<run_id>)"
         required: false
@@ -215,6 +219,15 @@ jobs:
           ls -lh pages-4x-png.zip
           unzip -l pages-4x-png.zip | tail -n 3
 
+      - name: Pack the raw (uncompressed) upscaled pages
+        if: ${{ inputs.make_raw }}
+        run: |
+          set -euo pipefail
+          python3 tools/make_raw_png.py --src pages --dst pages-raw
+          zip -0 -q -r pages-4x-raw.zip pages-raw
+          ls -lh pages-4x-raw.zip
+          unzip -l pages-4x-raw.zip | tail -n 3
+
       - name: Build the lossless (Flate) PDF
         if: ${{ inputs.make_pdf }}
         run: |
@@ -250,6 +263,7 @@ jobs:
           if [ -z "$tag" ]; then tag="run-${{ github.run_id }}"; fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           mv pages-4x-png.zip "${tag}-pages-4x-png.zip"
+          if [ -f pages-4x-raw.zip ]; then mv pages-4x-raw.zip "${tag}-pages-4x-raw.zip"; fi
           if [ -f book-4x-flate.pdf ]; then mv book-4x-flate.pdf "${tag}-a4-flate.pdf"; fi
           for f in book-4x-jpeg*.pdf; do
             if [ -f "$f" ]; then mv "$f" "${tag}-a4-${f#book-4x-}"; fi
