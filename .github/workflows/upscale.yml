@@ -227,6 +227,9 @@ jobs:
           python3 tools/make_raw_zips.py --dir pages-raw --order order.txt \
             --out-dir . --prefix raw-pages --max-bytes 1800000000
           ls -lh raw-pages-part*.zip
+          # raw PNGs are ~4.6 GB; drop them so the 14 GB runner disk survives
+          # the remaining PDF builds and release upload.
+          rm -rf pages-raw
 
       - name: Build the lossless (Flate) PDF
         if: ${{ inputs.make_pdf }}
