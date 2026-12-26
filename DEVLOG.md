@@ -197,3 +197,35 @@ Release 一览（仓库 `upscale-lab-4x`）：
 - 2 页（11/33）单独跑的结果与批量一致，可复用
 
 **待决**：第 54 页 Kxxmoe.com 是否涂掉/整页删除。
+
+---
+
+## 9 卷06：去水印踩坑、4x 多精度与 RAW（2026-12-17 ~ 12-18，追加）
+
+**触发**：用户要求第 6 卷“照样”处理，随后要求 4x 超分、多 JPEG 精度、RAW 无压缩版本，并把经验写进 skill。
+
+**卷06 基线**：中文版 `[Kmoe][別當歐尼醬了！]卷06.epub`（12,061,625 B），53 张图，OPF spine 53 页；`page_filter.py` 丢掉 `moe-009758.png` → 成品 52 页。`order.print.txt` 52 行。
+
+**水印误判与补救**：
+- OCR（`watermark.detect_regions`）只命中 12 页；实际有 **20 页带章、共 21 枚**（灰章 19 页 + 第 2 页左侧彩色章 + 封面）。漏掉的 9 页：**8,10,25,28,32,36,37,47,49**，用户截图指出大量残留。
+- 改用固定偏移暗化模板：`D = clip(1 - gray / max(medianBlur(gray,31), 8), -1, 1)`，logo bbox `(W-259, H-137, W-171, H-105)`；卷06 有章页 `mean(D[T>0.15])` ≈ 0.30–0.44、与模板相关 0.31–0.76；无章页通常 ≤0.25（29/30/38/45 深色画约 0.24 但相关低）。同时做了 52 页角部联系表逐页目视。
+- 修完 OCR 复检仍称 0 残留，但确实漏章；必须用模板全页扫描 + 联系表目视复核。
+
+**AI prompt 教训**：
+- 旧 `ai_repair.PROMPT`（“重绘干净画面、no lettering”）会让 flux 整块重画：第 9 页手部线条变形、封面白色性别符号被擦掉、第 2 页白块、42/44 补丁。
+- 改成最小编辑 prompt（只去掉灰色/彩色 `Kmoe 2026`，其余构图、线条、留白保持一致，不要重画/改风格）后，ECC 0.994–0.9999，框外像素均差 0.8–5.4 灰阶。封面框要 `[896,1556,1092,1642]`，框左少 10 px 会剩 K 的白描边。
+- 生成后必须校验 `ECC ≥ 0.99` + 框外像素差 + OCR 没把章画回；贴回只贴量出来的小框（+1 px pad，feather 5）。旧 key 用尽返回 HTTP 402；换 key 后补完。
+
+**卷06 成品**：`work/vol06/clean/` 52 页；`test/out/vol06-clean.pdf` 52 页 16.3 MB（A4 contain，不裁切），与 `order.print.txt` 逐页比对 **52/52 正确，0 mismatch**。末页 `theendinfo.png` 只保留 `THE END / 結束` bbox (425,627,849,820)，其余纯白。
+
+**4x CI**：
+- 输入 `vol06-pages.zip`（16.34 MB，含 `order.txt` + 52 clean 图）上传到 release `vol06-input`。
+- 首轮 run **50081459119** success（约 98 分钟，52 页，requested 12 → 11 shards）；日志出现 `using order.txt from the input zip`、`52 list.txt`。Release `v06-4x` 初始 6 资产：pages zip + flate + jpeg90/92/95/98。
+- `jpeg_qualities`（逗号分隔）由 commit `6967b4e5` 加入；本次 dispatch `jpeg_qualities=90,92,95,98`。
+- `repack.yml`（commit `f45020ad`）从已发布 pages zip 补 JPEG 精度，不重跑超分；run **50226032223** success，补上 jpeg40/50/70/85（约 70/76/93/123 MB）。
+- `rawpack.yml` + `tools/make_raw_png.py`（Pillow `compress_level=0`，逐页 `tobytes()` 相等校验）+ `tools/make_raw_zips.py`：首轮 raw run **50226649904** 失败，原因是 raw zip 4.4 GB > GitHub 单资产 2 GiB（422 `size must be less than 2147483648`）；改为按 1.8e9 bytes 分卷，run **50227063417** success，3 卷 raw（1.78/1.78/1.06 GB）。4x 输出实际全是 RGB，不能按灰页 1 通道估算。
+- 主 workflow 现在默认 `jpeg_qualities=40,50,70,85,90,92,95,98`、`make_raw=true`，pages zip 根目录带 `order.txt`，raw 打包后 `rm -rf pages-raw`（否则 14 GB runner 磁盘不够）。相关 commit：`07be305c` / `fd7f0c91` / `1277452a`。
+- Release `v06-4x` 最终 **13 资产**：flate、jpeg 8 个（40/50/70/85/90/92/95/98）、pages-4x-png.zip、pages-4x-raw-part1/2/3.zip。
+- 页序保证：plan 用 `order.txt` 生成 `list.txt`；merge 的 pages/PDF 全部用同一 `list.txt`；卷05 已 54/54、卷06 的 clean PDF 52/52。
+
+**文档**：README/DEVLOG 已同步当前 CI 输入输出与 raw 规则；skill `manga-epub-clean-pdf` 记录全流程、OCR 漏章、prompt、raw 分卷、CI 多精度、14 GB 磁盘清理等。
