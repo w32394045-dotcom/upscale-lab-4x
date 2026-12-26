@@ -53,7 +53,7 @@ matters (manga EPUBs: take the OPF spine order).
 | `make_pdf` | build the lossless PDF and the lossy JPEG PDFs |
 | `runner` | `ubuntu-latest` (x86) or `ubuntu-24.04-arm` |
 | `jpeg_quality` | legacy single JPEG quality when `jpeg_qualities` is empty (default 90) |
-| `jpeg_qualities` | comma-separated JPEG qualities; default `40,50,70,85,90,92,95,98` |
+| `jpeg_qualities` | comma-separated JPEG qualities; default `20,40,50,70,85,90,92,95,98` (q20 is the extreme-compression tier) |
 | `publish_release` | publish everything to a GitHub Release |
 | `make_raw` | also publish uncompressed-PNG raw pages (split into `< 2 GiB` parts); default true |
 | `release_tag` | release tag to publish into (empty = `run-<run_id>`) |
@@ -65,7 +65,7 @@ Outputs of a run:
   * `<tag>-pages-4x-png.zip` — `zip -0` container with losslessly compressed PNGs and `order.txt`
   * `<tag>-pages-4x-raw-part1.zip`, `part2`, ... — uncompressed PNGs (see below)
   * `<tag>-a4-flate.pdf` — lossless A4 PDF
-  * `<tag>-a4-jpeg40.pdf`, `jpeg50`, `jpeg70`, `jpeg85`, `jpeg90`, `jpeg92`, `jpeg95`, `jpeg98` (or whatever `jpeg_qualities` lists)
+  * `<tag>-a4-jpeg20.pdf`, `jpeg40`, `jpeg50`, `jpeg70`, `jpeg85`, `jpeg90`, `jpeg92`, `jpeg95`, `jpeg98` (or whatever `jpeg_qualities` lists)
 * Backup artifacts: `pages-raw-png`, `pdf-flate`, `pdf-lossy-jpeg` (14 days).
   Artifacts expire — the Release is the durable copy.
 
@@ -80,6 +80,27 @@ Outputs of a run:
   release assets must be < 2 GiB). Every part contains `order.txt`.
 * `a4-flate.pdf` embeds the PNG streams losslessly (img2pdf).
 * `a4-jpeg<q>.pdf` re-encodes pages as JPEG at quality `q` (lossy).
+
+### How the compression tiers are produced
+
+Every output starts from the **same ordered 4x PNG pages**; no tier re-runs the
+upscaler. `tools/make_pdf.py` handles the lossy branch one page at a time:
+
+1. Open the 4x PNG in Pillow and convert it to RGB.
+2. Encode a temporary JPEG with `quality=q`, `subsampling=0` (4:4:4, no chroma
+   subsampling) and `optimize=True` (optimized Huffman tables, still standard
+   lossy JPEG compression).
+3. Embed those per-page JPEGs with img2pdf using the same A4 contain layout and
+   `order.txt`/`list.txt` order as the lossless version. There is no crop or
+   stretch; the temporary JPEGs exist only inside the job and are deleted.
+
+`q` is Pillow's JPEG quality setting (1–100). Lower values use coarser
+quantization tables, so files get smaller while ringing, blocking and mosquito
+noise around line art and text become stronger. **q20 is an extreme-size tier**
+for testing the smallest end of the range; the higher-quality JPEGs and the
+lossless Flate A4 PDF remain available for normal reading. `repack4x` runs
+the same `make_pdf.py --jpeg-quality q` path against already-published PNG
+pages and uploads the resulting PDF(s) to the same release.
 
 ### Adding formats to an existing release (no re-upscale)
 
@@ -112,6 +133,32 @@ The raw parts exist only because the vol06 upscaled pages came out as RGB PNGs
 (~4.4 GB uncompressed) even though `upscale.py` can write grey pages as
 1-channel PNGs. The merge job drops the uncompressed working folder after
 packing so it fits on the 14 GB runner disk.
+
+Vol07 (54 pages, 12 shards requested → 11 created, `tile=256`, `overlap=16`,
+`ubuntu-latest`) completed on 2026-12-26 in **90.4 minutes** wall clock (run
+`51917964616`, all 13 jobs green). Its release `v07-4x` has **14 assets**:
+
+| output | bytes | decimal MB | note |
+| --- | ---: | ---: | --- |
+| `v07-4x-a4-flate.pdf` | 521,944,611 | 521.94 | lossless |
+| `v07-4x-a4-jpeg20.pdf` | 53,048,621 | 53.05 | extreme tier; 10.16% of Flate, 89.84% smaller |
+| `v07-4x-a4-jpeg40.pdf` | 67,940,762 | 67.94 | 13.02% of Flate |
+| `v07-4x-a4-jpeg50.pdf` | 74,009,214 | 74.01 | 14.18% |
+| `v07-4x-a4-jpeg70.pdf` | 88,987,517 | 88.99 | 17.05% |
+| `v07-4x-a4-jpeg85.pdf` | 115,683,054 | 115.68 | 22.16% |
+| `v07-4x-a4-jpeg90.pdf` | 136,997,435 | 137.00 | 26.25% |
+| `v07-4x-a4-jpeg92.pdf` | 147,972,442 | 147.97 | 28.35% |
+| `v07-4x-a4-jpeg95.pdf` | 184,128,183 | 184.13 | 35.28% |
+| `v07-4x-a4-jpeg98.pdf` | 259,958,349 | 259.96 | 49.81% |
+| `v07-4x-pages-4x-png.zip` | 522,688,489 | 522.69 | lossless PNG pages + order.txt |
+| `v07-4x-pages-4x-raw-part1.zip` | 1,791,310,427 | 1,791.31 | 21 pages, uncompressed-PNG |
+| `v07-4x-pages-4x-raw-part2.zip` | 1,796,226,381 | 1,796.23 | 20 pages |
+| `v07-4x-pages-4x-raw-part3.zip` | 1,109,297,641 | 1,109.30 | 13 pages |
+
+All nine JPEG PDFs were built from the same 54 upscaled PNG pages and each has
+54 A4 pages; q20 is the smallest PDF and is meant as an extreme-compression
+option, not a replacement for the lossless release assets. Release metadata and
+digests are archived in `work/vol07/release-v07-4x.json`.
 
 Tuning notes:
 
@@ -164,5 +211,5 @@ tools/make_samples.py           dependency-free synthetic test pages
   are run artifacts plus release assets.
 * The workflow files are pushed through the GitHub git-data API in this
   environment (`push_wf.ps1` / `push_multi.ps1`); plain `git push` stalls.
-* Default dispatch now builds all eight JPEG qualities and the raw parts in one
+* Default dispatch now builds all nine JPEG qualities (including the q20 extreme-compression tier) and the raw parts in one
   run, so future volumes publish everything to a single release in one pass.
