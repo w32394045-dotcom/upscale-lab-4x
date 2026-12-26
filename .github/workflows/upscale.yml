@@ -37,7 +37,7 @@ on:
       jpeg_qualities:
         description: "comma-separated JPEG qualities; empty = jpeg_quality only"
         required: false
-        default: "40,50,70,85,90,92,95,98"
+        default: "20,40,50,70,85,90,92,95,98"
       publish_release:
         description: "publish raw PNG pages + all PDFs as release assets"
         type: boolean

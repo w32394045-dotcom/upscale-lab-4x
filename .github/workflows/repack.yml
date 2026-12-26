@@ -12,7 +12,7 @@ on:
       qualities:
         description: "comma-separated JPEG qualities to add"
         required: false
-        default: "40,50,70,85"
+        default: "20,40,50,70,85"
       pages_url:
         description: "pages zip URL (empty = <release>/<tag>-pages-4x-png.zip)"
         required: false
