@@ -160,6 +160,38 @@ All nine JPEG PDFs were built from the same 54 upscaled PNG pages and each has
 option, not a replacement for the lossless release assets. Release metadata and
 digests are archived in `work/vol07/release-v07-4x.json`.
 
+Vol08 (54 pages, 12 shards requested → 11 created, `tile=256`, `overlap=16`,
+`ubuntu-latest`) completed on 2026-12-26 in **97.2 minutes** wall clock (run
+`51940358753`, 2026-12-26 19:20:37 → 20:57:51 CST; all 13 jobs green, head
+`9e1206e2`). Individual shards took 57.6–83.8 minutes and the merge job
+12.98 minutes. Its release `v08-4x` has **14 assets**, 6,982,520,698 bytes total:
+
+| output | bytes | decimal MB | note |
+| --- | ---: | ---: | --- |
+| `v08-4x-a4-flate.pdf` | 574,787,282 | 574.79 | lossless; 54 A4 pages |
+| `v08-4x-a4-jpeg20.pdf` | 54,385,234 | 54.39 | extreme tier; 9.46% of Flate, 90.54% smaller (about 1/10.57), 22.16% smaller than q40 |
+| `v08-4x-a4-jpeg40.pdf` | 69,870,844 | 69.87 | 12.16% of Flate |
+| `v08-4x-a4-jpeg50.pdf` | 76,240,933 | 76.24 | 13.26% |
+| `v08-4x-a4-jpeg70.pdf` | 92,042,718 | 92.04 | 16.01% |
+| `v08-4x-a4-jpeg85.pdf` | 120,402,112 | 120.40 | 20.95% |
+| `v08-4x-a4-jpeg90.pdf` | 143,137,645 | 143.14 | 24.90% |
+| `v08-4x-a4-jpeg92.pdf` | 154,817,418 | 154.82 | 26.93% |
+| `v08-4x-a4-jpeg95.pdf` | 193,225,766 | 193.23 | 33.62% |
+| `v08-4x-a4-jpeg98.pdf` | 273,872,117 | 273.87 | 47.65% |
+| `v08-4x-pages-4x-png.zip` | 575,608,481 | 575.61 | lossless PNG pages + order.txt |
+| `v08-4x-pages-4x-raw-part1.zip` | 1,737,576,338 | 1,737.58 | 20 pages, uncompressed-PNG |
+| `v08-4x-pages-4x-raw-part2.zip` | 1,725,809,895 | 1,725.81 | 20 pages |
+| `v08-4x-pages-4x-raw-part3.zip` | 1,190,743,915 | 1,190.74 | 14 pages |
+
+Vol08 plan logs again confirmed `using order.txt from the input zip`, `54 list.txt`,
+and `shards=11 images=54`. The merge job cleanly re-encoded all nine JPEG tiers
+(54 pages each) from the same 54 4x PNG pages; raw PNGs compressed with zlib
+level 0 totalled 4,654,130,148 bytes (4.65 GB) across the three parts. The q20
+asset was downloaded and its SHA256 matched the Release digest; PyMuPDF found
+54 pages, every page A4 595.28×841.89 pt with one DeviceRGB `DCTDecode` image
+(4x dimensions 3560×6720 up to 5056×7228). Release metadata/digests:
+`work/vol08/release-v08-4x.json`; logs: `work/vol08/ci/`.
+
 Tuning notes:
 
 * `tile` bigger → fewer boundary pastes but quadratic CPU cost; 256 was ~24 s per
