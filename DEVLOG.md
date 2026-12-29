@@ -422,4 +422,31 @@ Release 一览（仓库 `upscale-lab-4x`）：
 
 **卷10 CI输入包（已准备，等待卷09完成后手动上传）**：`work/vol10/vol10-pages.zip`（`make_pages_zip.py`）ZIP_STORED，54条目=根`order.txt`+53 clean，逐条SHA256核对；**35,499,901 B**，SHA256 `580e894b2974ca195e9bfb2124648c752945923a59bd43e0a6dd10395195f100`。卷09运行期间用户纠正后台检测只唤醒不自动上传；自动脚本已删除/进程已杀，确认卷10-input未建、未触发任何卷10 run，上传/触发由助手在卷09成功后手动完成。
 
-<!-- VOL10_CI_RESULTS_PENDING -->
+**卷10 CI 运行 `52558055127`（success，212.03分钟，17资产）**：
+- 卷09成功后于2026-12-29 23:57:31 CST由助手**手动**运行`dispatch_vol10.ps1`（遵守用户“后台只唤醒、不自动上传”纠正）；GitHub记录`created_at/run_started_at=2026-12-29T15:57:33Z`，**2026-12-30 03:29:35 CST完成**（`updated_at=2026-12-29T19:29:35Z`）→墙钟**03:32:02=212.03分钟**；attempt1、workflow_dispatch、head`8a323e35d00dcd34102ea8ef846eaa5a8823c6dc`（含卷09/卷10清洗文档提交）。13 job全success：plan0.15min(15:57:41→15:57:50Z)；11个upscale耗时 **79.42–163.82分钟**（shard1 140.70、2 146.00、3 79.42、4 160.53、5 144.05、6 85.43、7 143.25、8 163.57、9 153.95、10 163.82、11 90.30）；merge **47.70分钟**（18:41:52→19:29:34Z），其中18:42–19:00为raw分卷/PDF打包，19:01:56–19:29上传17个大资产占主要时间。高分辨率卷运行明显慢于07–09的90–100分钟量级。`work/vol10/ci/{run,jobs}.json`、`plan.log`、`merge.log`留证。
+- `work/vol10/ci/plan.log`：`using order.txt from the input zip`、`53 list.txt`、`shards=11 images=53`（请求12→实际11，覆盖全部53页）。
+- `work/vol10/ci/merge.log`：从11个out artifacts校验digest后`zip -0 -q -r pages-4x-png.zip pages`+`order.txt`，页zip **1,026,288,622 B**（约979MiB）；`done 53 uncompressed PNGs`；raw zlib level0因高分辨率体积大增，`make_raw_zips.py`输出**6卷**：part1 9页**1,746,145,322 B**、part2 9页**1,696,826,646 B**、part3 9页**1,755,225,776 B**、part4 9页**1,723,496,502 B**、part5 9页**1,711,114,074 B**、part6 8页**1,474,162,262 B**；合计9+9+9+9+9+8=53页、**10,106,970,582 B（10.107GB十进制）**，每卷仍<1.8e9 B，随后清`pages-raw`。PDF同一批53张4x PNG：Flate日志`wrote book-4x-flate.pdf (53 pages, 977.3 MB)`；九档JPEG各`re-encoded 53 pages as JPEG q…`、`wrote book-4x-jpeg<q>.pdf (53 pages, …MB)`：q20/40/50/70/85/90/92/95/98均53页。页zip和10个PDF命名后与6 raw parts共17资产上传。
+- **Release** `v10-4x`（id502878383，prerelease，created_at=15:55:41Z，published_at=19:01:55Z；快照`work/vol10/release-v10-4x.json`）：**17资产全部state=uploaded**（1 Flate+9 JPEG含q20+1 pages zip+6 raw parts），合计 **14,338,081,913 B（约14.34GB十进制）**。*发布页在资产尚未全部传完时就会先出现，最终以run success和17资产全部uploaded为准；轮询时曾见assets=15是q95/q98尚在上传，不应提前宣告完成。*
+
+| Release资产 `v10-4x-…` | 字节 | MB十进制 | 相对Flate |
+|---|---:|---:|---:|
+| `a4-flate.pdf` | 1,024,807,813 | 1,024.81 | 100% |
+| `a4-jpeg20.pdf` | 101,537,327 | 101.54 | 9.91% |
+| `a4-jpeg40.pdf` | 129,418,852 | 129.42 | 12.63% |
+| `a4-jpeg50.pdf` | 140,950,588 | 140.95 | 13.75% |
+| `a4-jpeg70.pdf` | 169,670,112 | 169.67 | 16.56% |
+| `a4-jpeg85.pdf` | 221,428,296 | 221.43 | 21.61% |
+| `a4-jpeg90.pdf` | 263,452,391 | 263.45 | 25.71% |
+| `a4-jpeg92.pdf` | 285,112,319 | 285.11 | 27.82% |
+| `a4-jpeg95.pdf` | 357,849,074 | 357.85 | 34.92% |
+| `a4-jpeg98.pdf` | 510,595,937 | 510.60 | 49.82% |
+| `pages-4x-png.zip` | 1,026,288,622 | 1,026.29 | 100.14% |
+| `pages-4x-raw-part1.zip` | 1,746,145,322 | 1,746.15 | — |
+| `pages-4x-raw-part2.zip` | 1,696,826,646 | 1,696.83 | — |
+| `pages-4x-raw-part3.zip` | 1,755,225,776 | 1,755.23 | — |
+| `pages-4x-raw-part4.zip` | 1,723,496,502 | 1,723.50 | — |
+| `pages-4x-raw-part5.zip` | 1,711,114,074 | 1,711.11 | — |
+| `pages-4x-raw-part6.zip` | 1,474,162,262 | 1,474.16 | — |
+
+- **q20独立校验（按用户要求只下载q20版本检验）**：`v10-4x-a4-jpeg20.pdf`从Release下载到`work/vol10/check/`并复制`test/out/v10-4x-a4-jpeg20.pdf`；**101,537,327 B**，SHA256 `933e2d421664aa74c2c81677c9b91fb7bf5bc227b1e75ebf0a00aef95d5ccec9`与Release digest一致。相对Flate 1,024,807,813 B：q20是**9.9079%**、小**90.0921%**、Flate约q20的**10.0929倍**；比q40 129,418,852 B再小**21.544%**。PyMuPDF：**53页**全部rect(0,0,595.28,841.89)pt A4、每页恰1图、**53/53 DeviceRGB**、**53/53 `DCTDecode` JPEG**；嵌入4x图宽5780–7440×高9020–9920、22种尺寸（p1 6944×9920，末页7200×9600，对应原1800×2400）。日志`work/vol10/logs/verify-q20-pdf.log`。q20仍为强压缩极端档，正常阅读优先Flate/高档JPEG。
+- **背景监控**：卷09完成后按用户纠正由助手手动上传卷10输入（vol10-pages.zip 35,499,901 B，54条目逐条SHA256校验，SHA256 `580e894b2974ca195e9bfb2124648c752945923a59bd43e0a6dd10395195f100`；`vol10-input` release id502634388/asset966019038，远端digest匹配）；再手动dispatch。`wait_run_vol10.ps1`带网络重试，运行中遇一次本机API瞬断自动重试并在03:30:07确认success；没有重复触发。

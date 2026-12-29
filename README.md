@@ -256,7 +256,45 @@ fixed-position grey-stamp template and enlarged visual review (OCR initially
 missed 4 of the 19 marked pages, including heavily occluded p29 and p31).
 Evidence: `work/vol10/`.
 
-<!-- VOL10_CI_RESULTS_PENDING -->
+Vol10 (53 pages, 12 shards requested → 11 created, `tile=256`, `overlap=16`,
+`ubuntu-latest`) completed on 2026-12-30 in **212.0 minutes** wall clock (run
+`52558055127`, 2026-12-29 23:57:33 → 2026-12-30 03:29:35 CST; all 13 jobs green,
+head `8a323e35`).  These higher-resolution pages took much longer than vol09:
+individual shards took 79.42–163.82 minutes and the merge job 47.70 minutes
+(packaging, ten PDFs and uploading 17 assets).  Its release `v10-4x` has
+**17 assets**, 14,338,081,913 bytes total:
+
+| output | bytes | decimal MB | note |
+| --- | ---: | ---: | --- |
+| `v10-4x-a4-flate.pdf` | 1,024,807,813 | 1,024.81 | lossless; 53 A4 pages |
+| `v10-4x-a4-jpeg20.pdf` | 101,537,327 | 101.54 | extreme tier; 9.91% of Flate, 90.09% smaller (about 1/10.09), 21.54% smaller than q40 |
+| `v10-4x-a4-jpeg40.pdf` | 129,418,852 | 129.42 | 12.63% of Flate |
+| `v10-4x-a4-jpeg50.pdf` | 140,950,588 | 140.95 | 13.75% |
+| `v10-4x-a4-jpeg70.pdf` | 169,670,112 | 169.67 | 16.56% |
+| `v10-4x-a4-jpeg85.pdf` | 221,428,296 | 221.43 | 21.61% |
+| `v10-4x-a4-jpeg90.pdf` | 263,452,391 | 263.45 | 25.71% |
+| `v10-4x-a4-jpeg92.pdf` | 285,112,319 | 285.11 | 27.82% |
+| `v10-4x-a4-jpeg95.pdf` | 357,849,074 | 357.85 | 34.92% |
+| `v10-4x-a4-jpeg98.pdf` | 510,595,937 | 510.60 | 49.82% |
+| `v10-4x-pages-4x-png.zip` | 1,026,288,622 | 1,026.29 | lossless PNG pages + order.txt |
+| `v10-4x-pages-4x-raw-part1.zip` | 1,746,145,322 | 1,746.15 | 9 pages, uncompressed-PNG |
+| `v10-4x-pages-4x-raw-part2.zip` | 1,696,826,646 | 1,696.83 | 9 pages |
+| `v10-4x-pages-4x-raw-part3.zip` | 1,755,225,776 | 1,755.23 | 9 pages |
+| `v10-4x-pages-4x-raw-part4.zip` | 1,723,496,502 | 1,723.50 | 9 pages |
+| `v10-4x-pages-4x-raw-part5.zip` | 1,711,114,074 | 1,711.11 | 9 pages |
+| `v10-4x-pages-4x-raw-part6.zip` | 1,474,162,262 | 1,474.16 | 8 pages |
+
+Vol10 plan logs confirmed `using order.txt from the input zip`, `53 list.txt`,
+and `shards=11 images=53`. Merge re-encoded the same 53 high-resolution 4x PNG
+pages into the Flate PDF and nine JPEG tiers; raw PNGs (zlib level 0) totalled
+10,106,970,582 bytes (10.11 GB) and needed **six** parts of 9/9/9/9/9/8 pages
+(larger pages need more <1.8 GB parts than earlier volumes). The q20 asset was
+downloaded to `work/vol10/check/v10-4x-a4-jpeg20.pdf`; its SHA256
+`933e2d421664aa74c2c81677c9b91fb7bf5bc227b1e75ebf0a00aef95d5ccec9`
+matched the Release digest. PyMuPDF found 53 pages, every page A4
+595.28×841.89 pt with one DeviceRGB `DCTDecode` image (4x dimensions
+5780×9020 up to 7440×9920, 22 distinct sizes). Release metadata/digests:
+`work/vol10/release-v10-4x.json`; logs: `work/vol10/ci/`.
 
 Tuning notes:
 
