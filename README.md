@@ -192,6 +192,72 @@ asset was downloaded and its SHA256 matched the Release digest; PyMuPDF found
 (4x dimensions 3560×6720 up to 5056×7228). Release metadata/digests:
 `work/vol08/release-v08-4x.json`; logs: `work/vol08/ci/`.
 
+Vol09 source: `[Kmoe][別當歐尼醬了！]卷09.epub` (11,520,190 B), 54 spine pages;
+the site metadata page `moe-008621.png` was dropped leaving **53 pages**. The
+approved review PDF `test/out/vol09-clean.pdf` is 15,609,248 B and the
+53 clean images are packed into `vol09-pages.zip` (15,636,396 B, 54 stored
+entries = `order.txt` + 53 pages, per-entry SHA256 verified). Sixteen pages
+carried site marks. Eleven pages overlapping artwork were repaired
+generatively with **only `flux-3-image-klein`** (no other model); five
+pure-blank-area cases were whitened locally without API per the user's
+instruction (p2/p51 whole blank sheets, p49/p52 white-margin stamp boxes,
+p11 below-border white area), and end page 53 kept only the original
+`THE END / 結束` whitelist. Final clean OCR found 0 hits; all 53 embedded PDF
+images match their clean files pixel-for-pixel. Evidence: `work/vol09/`.
+
+Vol09 (53 pages, 12 shards requested → 11 created, `tile=256`, `overlap=16`,
+`ubuntu-latest`) completed on 2026-12-29 in **89.7 minutes** wall clock (run
+`52540407118`, 2026-12-29 22:22:40 → 23:52:24 CST; all 13 jobs green, head
+`2c8cb3d6`). Individual shards took 34.9–78.28 minutes and the merge job
+10.77 minutes. Its release `v09-4x` has **14 assets**, 6,809,571,944 bytes total:
+
+| output | bytes | decimal MB | note |
+| --- | ---: | ---: | --- |
+| `v09-4x-a4-flate.pdf` | 535,823,461 | 535.82 | lossless; 53 A4 pages |
+| `v09-4x-a4-jpeg20.pdf` | 52,911,984 | 52.91 | extreme tier; 9.87% of Flate, 90.13% smaller (about 1/10.13), 21.95% smaller than q40 |
+| `v09-4x-a4-jpeg40.pdf` | 67,788,549 | 67.79 | 12.65% of Flate |
+| `v09-4x-a4-jpeg50.pdf` | 73,848,562 | 73.85 | 13.78% |
+| `v09-4x-a4-jpeg70.pdf` | 88,869,444 | 88.87 | 16.59% |
+| `v09-4x-a4-jpeg85.pdf` | 115,763,782 | 115.76 | 21.60% |
+| `v09-4x-a4-jpeg90.pdf` | 137,317,411 | 137.32 | 25.63% |
+| `v09-4x-a4-jpeg92.pdf` | 148,356,234 | 148.36 | 27.69% |
+| `v09-4x-a4-jpeg95.pdf` | 184,927,913 | 184.93 | 34.51% |
+| `v09-4x-a4-jpeg98.pdf` | 261,703,130 | 261.70 | 48.84% |
+| `v09-4x-pages-4x-png.zip` | 536,588,027 | 536.59 | lossless PNG pages + order.txt |
+| `v09-4x-pages-4x-raw-part1.zip` | 1,729,106,537 | 1,729.11 | 20 pages, uncompressed-PNG |
+| `v09-4x-pages-4x-raw-part2.zip` | 1,778,158,746 | 1,778.16 | 20 pages |
+| `v09-4x-pages-4x-raw-part3.zip` | 1,098,408,164 | 1,098.41 | 13 pages |
+
+Vol09 plan logs confirmed `using order.txt from the input zip`, `53 list.txt`,
+and `shards=11 images=53`. Merge re-encoded 53 pages for the lossless Flate PDF
+and all nine JPEG tiers from the same 4x PNG set; raw PNGs (zlib level 0)
+totalled 4,605,673,447 bytes (4.61 GB) across 20/20/13-page parts. The q20
+asset was downloaded to `work/vol09/check/v09-4x-a4-jpeg20.pdf`; its SHA256
+`be665bbabd8cdd62f1a577013b50089632fe6073d0a014f6a8c2971cb71ffbd3`
+matched the Release digest. PyMuPDF found 53 pages, every page A4
+595.28×841.89 pt with one DeviceRGB `DCTDecode` image (4x dimensions
+3916×6568 up to 5056×7228, 20 distinct sizes). Release metadata/digests:
+`work/vol09/release-v09-4x.json`; logs: `work/vol09/ci/`.
+
+Vol10 source: `[Kmoe][別當歐尼醬了！]卷10.epub` (24,516,169 B), high-resolution
+113-entry / 54-image EPUB.  The spine-28 site metadata sheet `moe-012015.png`
+was dropped by `page_filter.py` → **53 printed pages** (numbers after old 28
+shift down by one).  The filter now ignores ink components touching the image
+frame, which had previously stretched a metadata page's bbox to the whole sheet.
+The approved review PDF `test/out/vol10-clean.pdf` is 35,502,248 B; all 53
+embedded images match clean pixel-for-pixel.  Nineteen pages carried marks
+(printed pages 1, 2, 10, 11, 12, 13, 18, 20, 27, 28, 29, 31, 32, 34, 38, 45, 48,
+51, 52).  Fourteen overlapping artwork/colour pages were repaired generatively
+with **only `flux-3-image-klein`**; five pure blank-paper cases (2, 20, 34, 38,
+45) were whitened locally without API under the user's blank-area instruction.
+End page 53 (1800×2400) kept only the original `THE END / 結束` whitelist.
+Bottom-band OCR found 0 hits on final clean; all 53 pages were also checked by
+fixed-position grey-stamp template and enlarged visual review (OCR initially
+missed 4 of the 19 marked pages, including heavily occluded p29 and p31).
+Evidence: `work/vol10/`.
+
+<!-- VOL10_CI_RESULTS_PENDING -->
+
 Tuning notes:
 
 * `tile` bigger → fewer boundary pastes but quadratic CPU cost; 256 was ~24 s per
