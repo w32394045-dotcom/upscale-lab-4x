@@ -296,6 +296,69 @@ matched the Release digest. PyMuPDF found 53 pages, every page A4
 5780×9020 up to 7440×9920, 22 distinct sizes). Release metadata/digests:
 `work/vol10/release-v10-4x.json`; logs: `work/vol10/ci/`.
 
+Vol11 source: `[Kmoe][別當歐尼醬了！]卷11.epub` (19,708,240 B), 115-entry /
+55-image EPUB.  Spine page 34 was the site metadata sheet `moe-000180.png`;
+`page_filter.py` dropped it → **54 printed pages** (old spine numbers after 34
+shift down by one).  The approved review PDF `test/out/vol11-clean.pdf` is
+26,390,950 B; all 54 embedded images match clean pixel-for-pixel.  Sixteen
+pages carried site marks (printed pages 1, 2, 9, 10, 11, 15, 20, 21, 25, 32,
+35, 42, 43, 45, 48, 50).  Bottom-band OCR found only nine pages including the
+end page and missed eight marked pages; two almost entirely occluded marks were
+identified only by enlarged corner review (p9 on the white hem piping of a
+black dress, p35 on the white edge of a black coat).  Fourteen pages were
+repaired generatively with **only `flux-3-image-klein`**: 1, 9, 10, 11, 15,
+20, 21, 25, 35, 42, 43, 45, 48, 50.  Blank-paper marks were whitened locally
+without API: p2 was an otherwise entirely white sheet carrying two marks (one
+teal/green and one grey), and p32 was an isolated grey stamp on white; p51 was
+already pure white in the source.  End page 54 (1620×2160 `theendinfo.png`)
+kept only the original `THE END / 結束` whitelist.  After Flux removal, the
+flat fills on p20 and p25 were tone-calibrated to their exact surrounding
+original grey levels, and p43/p48 were retried until enlarged plain and
+contrast-enhanced review showed no remaining glyphs, rectangular tone patches
+or shading bands.  Final clean has 17 changed pages; the other 37 are
+byte-identical to orig.  Bottom-band OCR on all 54 clean pages found 0 site
+marks.  Evidence: `work/vol11/`.
+
+Vol11 (54 pages, 12 shards requested → 11 created, `tile=256`, `overlap=16`,
+`ubuntu-latest`) completed on 2027-01-02 in **141.7 minutes** wall clock (run
+`53265235808`, 2027-01-02 15:18:09 → 17:39:51 CST; all 13 jobs green, head
+`0c1c3cae`).  Individual shards took 92.05–126.47 minutes and the merge job
+14.92 minutes.  Its release `v11-4x` has **16 assets**, 10,944,915,864 bytes
+total (about 10.94 GB decimal):
+
+| output | bytes | decimal MB | note |
+| --- | ---: | ---: | --- |
+| `v11-4x-a4-flate.pdf` | 751,526,677 | 751.53 | lossless; 54 A4 pages |
+| `v11-4x-a4-jpeg20.pdf` | 80,130,613 | 80.13 | extreme tier; 10.66% of Flate, 89.34% smaller (about 1/9.38), 21.43% smaller than q40 |
+| `v11-4x-a4-jpeg40.pdf` | 101,979,307 | 101.98 | 13.57% of Flate |
+| `v11-4x-a4-jpeg50.pdf` | 110,879,919 | 110.88 | 14.75% |
+| `v11-4x-a4-jpeg70.pdf` | 132,771,400 | 132.77 | 17.67% |
+| `v11-4x-a4-jpeg85.pdf` | 171,450,460 | 171.45 | 22.81% |
+| `v11-4x-a4-jpeg90.pdf` | 202,392,866 | 202.39 | 26.93% |
+| `v11-4x-a4-jpeg92.pdf` | 218,201,619 | 218.20 | 29.03% |
+| `v11-4x-a4-jpeg95.pdf` | 271,854,184 | 271.85 | 36.17% |
+| `v11-4x-a4-jpeg98.pdf` | 386,443,307 | 386.44 | 51.42% |
+| `v11-4x-pages-4x-png.zip` | 752,606,864 | 752.61 | lossless PNG pages + order.txt |
+| `v11-4x-pages-4x-raw-part1.zip` | 1,783,881,690 | 1,783.88 | 13 pages, uncompressed-PNG |
+| `v11-4x-pages-4x-raw-part2.zip` | 1,761,162,930 | 1,761.16 | 12 pages |
+| `v11-4x-pages-4x-raw-part3.zip` | 1,790,722,406 | 1,790.72 | 12 pages |
+| `v11-4x-pages-4x-raw-part4.zip` | 1,765,830,663 | 1,765.83 | 12 pages |
+| `v11-4x-pages-4x-raw-part5.zip` | 663,080,959 | 663.08 | 5 pages |
+
+Vol11 plan logs confirmed `using order.txt from the input zip`, `54 list.txt`,
+and `shards=11 images=54`. Merge produced `done 54 uncompressed PNGs`; its
+uncompressed-PNG raw parts contain 13/12/12/12/5 = 54 pages totalling
+7,764,678,648 bytes (7.76 GB), each below 1.8 GB. The same 54 upscaled PNGs
+became the Flate PDF and nine JPEG tiers. The q20 asset was downloaded to
+`work/vol11/check/v11-4x-a4-jpeg20.pdf` (an initial HTTP transfer stopped at
+43,785,408 bytes and was resumed with curl; the final file is complete); its
+SHA256 `a7c84e96f010ee5d81369ff44dfc19d42227ca0f3ba511c1d240025f5b0e3a0e`
+matched the Release digest. PyMuPDF found 54 pages, every page A4
+595.28×841.89 pt with one DeviceRGB `DCTDecode` image (4x dimensions
+5040×7600 up to 6480×8640, 22 distinct sizes; p1 6048×8640, p54 6480×8640).
+Release metadata/digests: `work/vol11/release-v11-4x.json`; logs:
+`work/vol11/ci/`.
+
 Tuning notes:
 
 * `tile` bigger → fewer boundary pastes but quadratic CPU cost; 256 was ~24 s per
