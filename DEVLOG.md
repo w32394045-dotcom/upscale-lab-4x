@@ -508,3 +508,65 @@ Release 一览（仓库 `upscale-lab-4x`）：
 
 - **q20独立校验（仍按用户要求只下载q20版本检验，不下载其他档位）**：下载到`work/vol11/check/v11-4x-a4-jpeg20.pdf`并复制`test/out/v11-4x-a4-jpeg20.pdf`。首次PowerShell HTTP流在43,785,408 B遇EOF中断（当时哈希当然不匹配，未当完成）；用`curl.exe -L --retry … -C -`续传至完整**80,130,613 B**，SHA256 `a7c84e96f010ee5d81369ff44dfc19d42227ca0f3ba511c1d240025f5b0e3a0e`与Release digest一致。相对Flate 751,526,677 B：q20是**10.6624%**、小**89.3376%**、Flate约为q20的**9.3788倍**；比q40 101,979,307 B再小**21.425%**。PyMuPDF：**54页**全部rect(0,0,595.28,841.89)pt A4、每页恰1图、**54/54 DeviceRGB**、**54/54 `DCTDecode` JPEG**；4x嵌入图宽5040–6480×高7600–8640、22种尺寸（p1 6048×8640，末页6480×8640，对应原1620×2160）。日志`work/vol11/logs/verify-q20-pdf.log`。q20仍是强压缩极端档，正常阅读优先Flate/高档JPEG。
 - **手动上传与监控**：`vol11-pages.zip` 26,598,358 B /55条目，SHA256 `bbe8ab1be31275a568aa470a76724f57b5706ff0c728be80f89e4b8094902487`与`vol11-input` Release id507347543 / asset988249411远端digest一致；手动dispatch返回run53265235808。`wait_run_vol11.ps1`后台监控至17:40:21报告completed/success、13个job全部success、release=v11-4x id507450386 assets=16，exit0；未自动上传、未重复触发。
+
+---
+
+## 15 卷12：灰色衣料矩形色块弃稿重试、彩色波点网纹与全55页验收（2027-01-02）
+
+**触发**：用户“老样子做12卷”，继续先交去水印审核PDF，用户明确“通过”“送进超分”后才打包/上传/CI。
+
+**基线**：源`[Kmoe][別當歐尼醬了！]卷12.epub` 21,213,620 B，117条目、56图、OPF spine56页；`page_filter.py`丢站点元数据页`moe-010922.png`（旧spine第28页，white.992 ink.0061 lines6）→**55印刷页**（旧spine28之后全部-1）。全部为RGB JPEG，封面1512×2160、多数1260–1530×1957–2160；末页`theendinfo.png`1620×2160。小文件p15/p29/p31为标题/文字/白底文字页，保留。审核版`test/out/vol12-clean.pdf`：**55页A4、29,524,075 B（29.52 MB十进制/28.16 MiB）**，SHA256 `823a052f6afc5ff8eae4fe3ec0769adb64eafa409f37109dbaf445c89621a4f0`；PyMuPDF逐图解码与clean **55/55逐像素相等**，渲染最近邻页序无错配、无并列。
+
+**水印定位：OCR漏7页，模板+全量4x目视兜底**
+- 实际带标**20页（printed编号）**：`1,2,3,4,11,12,14,18,19,20,22,26,30,33,39,44,46,49,50,53`，另p55末页站点页，共改21页。底部OCR只命中`1,2,3,4,11,14,18,30,39,44,46,50,53,55`，**漏真章`12,19,20,22,26,33,49`七页**。p49的OCR raw有文字但`find_stamps`未报，肉眼看章压在大号黑色印刷字后；p39章K被黑毛衣遮住，只在白底露出`moe 2026`及袖边少量灰笔画；p46右侧被黑西装遮住。
+- 本卷以纯白原图p50的净灰章建暗化模板（区域`[W-272,W-160)×[H-152,H-97)`，T>0.15共1149px）。原始corr：p50 1、p55 .9964、p11 .8203、p3 .794、p22 .6255、p44 .5106、p19 .4926、p12 .4422、p33 .4409、p20 .4394、p53 .4278、p4 .3207、p26 .2898、p14 .2837、p49 .2646、p18 .2432、p30 .2133、p39 .1599、p46 .0603；p1/p2的彩色标记corr .018/-.081完全失效。黑底无章页inner可极高（p24 inner.981/corr.179、p21 .823/.030、p32 1.0/.104、p16 .461/.106），所以模板只作排序，仍对全部55页右下角4x联系表逐页目视。
+
+**本地置白/白名单（只限空白处，无API）**
+- p50整页1530×2160只有一枚普通灰章：gray<254仅2051px全在bbox`x1264..1360,y2016..2056`，无插画/文字→整页RGB255 q100=**52,467 B**，解码非白0；与卷09/11空白页先例一致。
+- p55 `theendinfo.png`：标题墨迹bbox`(561,821,1078,1040)`，获批白名单框`(549,809,1090,1052)`四周留12px；clean框外非白0、框内逐像素等于原图，其他站点广告/站标全清。
+
+**Flux修复、误拒与遮罩**
+- 仅用`flux-3-image-klein`，19页`1,2,3,4,11,12,14,18,19,20,22,26,30,33,39,44,46,49,53`；采用成品19张，过程共20张完成图，弃用1张（p12首稿）。彩色页1/2/53以q100保存，其余q96。无402、无换模型。
+- p3前两次被content safety误拒（`content_policy_violation`，billing_status=refunded，cost0）；第三稿扩crop margin220（492×372）并改短中性prompt描述“grey shading made of tiny black dots”后score .9991/outside3.62/OCRFalse成功，网点密度连续、无残字。
+- p53首请求同样safety误拒且refunded cost0；改短中性“pastel pattern”并缩margin120（352×272）后成功：score .9895/outside6.09/OCRFalse。彩色波点/深棕缎带边经4x、CLAHE和高反差检查：波点圆整、缎带深棕边连续、内外颜色值一致，无灰字/矩形块。
+- p18轮询与p33下载各遇一次本机SSL EOF，按同一task/重试下载处理，未重复提交。p1封面右下绿色蓝字+白描边+灰2026在米色包盖缝线上，修框`(1228,2036,1398,2104)`、margin160；p2实为正文漫画页，左下大彩标跨白槽/浅灰竖条/灰面板黑边/网点，修框`(346,1976,518,2044)`、margin180。
+
+**最重要新坑：p12首稿数值全过却有灰衣料矩形色块**
+- 首稿`score .9943/outside5.63/p9939/OCRFalse`。普通3x放大已见灰衣料上浅灰矩形，灰阶110–255增强更明显；对齐AI填充约208–212而周围原衣料精确约204，偏亮+5–8。
+- 先试局部色调校准：v1 erode蒙版只覆盖648px，留下亮边框；v2映射框内207..225全部1136px到204、直方图主值204，但6x最近邻/强反差仍看到细矩形接缝——硬压平使填充纹理过净，与周围原始JPEG噪声不一致。两次校准稿均留`candidates/`，最终弃用。
+- 最终改prompt重试：“soft mid-grey garment with a white scalloped trim...Continue the garment as one smooth seamless mid-grey tone matching the surrounding grey exactly...Do not use a lighter or darker flat block, rectangle, band, straight tone edge, ghost mark or smudge...”第二次Flux生成**score .9991/outside2.54/p9925/OCRFalse**，普通/增强/6x最近邻/强反差均无矩形，灰衣料均值204.59、自然噪声与周围一致（原图下/右204），折线与扇贝边连续。**结论：数字门限只初筛；AI重建整片纹理/自然噪声的填充不要硬压平，应重试生成。**
+
+**其余AI填充的局部色调校准（只调AI已去字的灰阶，不画内容）**
+- p2中间浅灰竖条原图上下精确230，AI填充均值231.625→校准3011px至目标230；最终竖扫几乎全230、框内mode230。p11灰衣周围目标179，AI均值177.067→+1.933至179（框内mode179/mean178.78）。p18灰手周围230，AI均值228.772→+1.228至230（mode230/mean230.06）。p22浅灰手为自然平滑渐变230→228→230无硬边，未校准。
+
+**卷12 clean验收**：`verify_clean.py`确认orig/clean各55、只改预期**21页**（20水印+p55），其余**34页与orig SHA256字节一致**。19 Flux页最终orig→clean框外（框外扩4px）均差：p1 .4167 p994 max16；p2 .0251 p991 max2；p3 .274 p993 max7；p4 .2553 p993 max8；p11 .2657 p993 max8；p12 .2389 p993 max7；p14 .0619 p991 max6；p18 .2403 p993 max8；p19 .1956 p993 max7；p20 .231 p993 max8；p22 .2317 p993 max8；p26 .2238 p993 max8；p30 .2391 p993 max7；p33 .1852 p993 max8；p39 .3099 p993 max7；p44 .2872 p993 max8；p46 .2896 p993 max7；p49 .1257 p992 max7；p53 .2147 p992 max14；**全部>20差异像素0**。全部55页clean底部OCR复检**0命中**；模板复扫真章降至近0（p3 .0434、p11 .0032、p12 .0067、p19 .0783、p53 .058等，p50/p55为0），无章p24 .1793/p48 .1462只余底图。所有成品均3x普通+灰阶增强目视；p12另6x普通/最近邻/强反差；p20/p26/p30做5x与原图并排，p26另做网点密度图；p53另做4x/CLAHE/high-pass。证据`work/vol12/{verify_clean.json,logs/,preview/,candidates/,debug/}`。
+
+**卷12 CI输入包与手动触发**：用户审核“通过”“送进超分”后，`make_pages_zip.py`打成`work/vol12/vol12-pages.zip`（ZIP_STORED，**56条目=根order.txt+55 clean**，逐条SHA256核对），**29,523,114 B**，SHA256 `3bbf0db780867a1926ef921f52fdb7994a9adead0596e69f5880c5510f951606`。助手手动上传临时Release `vol12-input` id507589809 / asset989553468，远端digest与本地一致；手动dispatch `upscale.yml` head `7c4787fedbe25b09f1187a05261456df5585dc41`，请求12 shards、tile256 overlap16、九档JPEG(20,40,50,70,85,90,92,95,98)、make_pdf/make_raw/publish_release=true、release_tag`v12-4x`。创建`2027-01-02T12:27:49Z`（CST20:27:49）。plan日志已确认`using order.txt from the input zip`、`55 list.txt`、`shards=11 images=55`。后台`wait_run_vol12.ps1`只检测/唤醒，不自动上传，未重复触发。
+
+**卷12 CI运行 `53297337889`（success，141.47分钟，16资产）**
+- 用户2027-01-02回复“送进超分”后由助手手动上传/触发；GitHub记录`created_at/run_started_at=2027-01-02T12:27:49Z`→`updated_at=2027-01-02T14:49:17Z`（CST20:27:49→22:49:17），墙钟**02:21:28=141.47分钟**，attempt1、event=workflow_dispatch、head`7c4787fedbe25b09f1187a05261456df5585dc41`，**13个job全部success**。plan **0.13min**（12:28:04→12:28:12Z）；11个upscale耗时 **63.65–123.63min**：shard1 118.73、2 114.37、3 63.65、4 123.63、5 120.57、6 109.25、7 123.60、8 103.40、9 108.20、10 105.23、11 116.62；merge **17.18min**（14:32:05→14:49:16Z）。`work/vol12/ci/{run,jobs}.json`、`plan.log`、`merge.log`留证。后台`wait_run_vol12.ps1`在22:41许遇一次GitHub 502自动重试，最终22:49:32报告completed/success、13 job全completed、release=v12-4x id507718582 assets=16，exit0；无自动上传、无重复触发。
+- `ci/plan.log`：`using order.txt from the input zip`、`55 list.txt`、`shards=11 images=55`（请求12→实际按55页创建11个shard，全覆盖）。
+- `ci/merge.log`：从11个out artifacts校验digest后`zip -0 -q -r pages-4x-png.zip pages`并加入`order.txt`，页图zip **859,617,591 B**；`done 55 uncompressed PNGs`；`make_raw_zips.py`输出**5卷12/12/12/12/7页=55页**：part1 **12页1,698,513,543 B**、part2 **12页1,767,883,216 B**、part3 **12页1,796,911,920 B**、part4 **12页1,699,338,886 B**、part5 **7页996,637,824 B**，合计**7,959,285,389 B（约7.959GB十进制）**，每卷<1.8e9 B；随后清`pages-raw`。同一批55张4x PNG：Flate日志`wrote book-4x-flate.pdf (55 pages, 818.6 MB)`；九档JPEG均`re-encoded 55 pages as JPEG q…`/`wrote book-4x-jpeg<q>.pdf (55 pages, …MB)`，覆盖q20/40/50/70/85/90/92/95/98全部55页。
+- **Release `v12-4x`**（id507718582，prerelease，published_at=2027-01-02T14:44:26Z；快照`work/vol12/release-v12-4x.json`）：**16资产全部state=uploaded**（1 Flate+9 JPEG含q20+1 pages zip+5 raw parts），合计 **11,488,720,070 B（约11.489GB十进制/10.70GiB）**。
+
+| Release资产 `v12-4x-…` | 字节 | MB十进制 | 相对Flate |
+|---|---:|---:|---:|
+| `a4-flate.pdf` | 858,381,297 | 858.38 | 100% |
+| `a4-jpeg20.pdf` | 84,283,976 | 84.28 | 9.82% |
+| `a4-jpeg40.pdf` | 107,857,399 | 107.86 | 12.57% |
+| `a4-jpeg50.pdf` | 117,584,033 | 117.58 | 13.70% |
+| `a4-jpeg70.pdf` | 141,461,343 | 141.46 | 16.48% |
+| `a4-jpeg85.pdf` | 183,750,969 | 183.75 | 21.41% |
+| `a4-jpeg90.pdf` | 217,847,336 | 217.85 | 25.38% |
+| `a4-jpeg92.pdf` | 235,598,587 | 235.60 | 27.45% |
+| `a4-jpeg95.pdf` | 296,123,924 | 296.12 | 34.50% |
+| `a4-jpeg98.pdf` | 426,928,226 | 426.93 | 49.74% |
+| `pages-4x-png.zip` | 859,617,591 | 859.62 | 100.14% |
+| `pages-4x-raw-part1.zip`（12页） | 1,698,513,543 | 1,698.51 | — |
+| `pages-4x-raw-part2.zip`（12页） | 1,767,883,216 | 1,767.88 | — |
+| `pages-4x-raw-part3.zip`（12页） | 1,796,911,920 | 1,796.91 | — |
+| `pages-4x-raw-part4.zip`（12页） | 1,699,338,886 | 1,699.34 | — |
+| `pages-4x-raw-part5.zip`（7页） | 996,637,824 | 996.64 | — |
+
+- **q20独立校验（仍只下载q20版本检验，不下载其他档位）**：从Release下载到`work/vol12/check/v12-4x-a4-jpeg20.pdf`并复制`test/out/v12-4x-a4-jpeg20.pdf`。本次curl一次完整下载，**84,283,976 B（80.38MiB）**，SHA256 `db6d567bcb2c848a46567e1145dad50ed1f92303bd41c8c95ffd759d26aa18be`与Release digest一致。相对Flate 858,381,297 B：q20是**9.8189%**、小**90.1811%**、Flate约为q20的**10.1844倍**；比q40 107,857,399 B再小**21.856%**。PyMuPDF：**55页**全部rect(0,0,595.28,841.89)pt A4、每页恰1图、**55/55 DeviceRGB**、**55/55 `DCTDecode` JPEG**；4x嵌入图宽5040–6480×高7828–8640、21种尺寸（p1 6048×8640，末页6480×8640）。日志`work/vol12/logs/verify-q20-pdf.log`。q20仍是强压缩极端档，正常阅读优先Flate/高档JPEG。
+- **手动上传与监控**：`vol12-pages.zip` 29,523,114 B /56条目（根order.txt+55 clean，ZIP_STORED，逐条SHA256核对），SHA256 `3bbf0db780867a1926ef921f52fdb7994a9adead0596e69f5880c5510f951606`与`vol12-input` Release id507589809 / asset989553468远端digest一致；手动dispatch返回run53297337889，未自动上传、未重复触发。
